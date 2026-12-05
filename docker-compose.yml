@@ -1,0 +1,50 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: autoassist-postgres
+    environment:
+      POSTGRES_USER: autoassist
+      POSTGRES_PASSWORD: autoassist_dev_pass
+      POSTGRES_DB: autoassist_ai
+    ports:
+      - "5432:5432"
+    volumes:
+      - autoassist_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U autoassist -d autoassist_ai"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: autoassist-backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://autoassist:autoassist_dev_pass@postgres:5432/autoassist_ai
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-autoassist-docker-dev-secret-change-in-production}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      CORS_ORIGINS: http://localhost:5173,http://localhost:4173,http://localhost:3000
+    ports:
+      - "8000:8000"
+    volumes:
+      - autoassist_uploads:/app/uploads
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: autoassist-frontend
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+
+volumes:
+  autoassist_pgdata:
+  autoassist_uploads:
