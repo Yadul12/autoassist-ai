@@ -38,6 +38,11 @@ from app.models import (
 from app.security import hash_password
 
 
+def _stable_id(key: str) -> str:
+    """Deterministic UUIDv5 so serverless instances share identical IDs for seeded demo entities."""
+    return str(uuid.uuid5(uuid.NAMESPACE_DNS, f"autoassist.ai:{key}"))
+
+
 def _seed_pdf_doc(
     db: Session,
     user: User,
@@ -55,7 +60,8 @@ def _seed_pdf_doc(
         issue_dt=issue_dt,
         expiry_dt=expiry_dt,
     )
-    stored_name = f"{uuid.uuid4().hex}.pdf"
+    doc_id = _stable_id(f"doc:{user.email}:{vehicle.registration_number}:{doc_type}")
+    stored_name = f"{doc_id.replace('-', '')}.pdf"
     settings = get_settings()
     (settings.resolved_upload_dir / stored_name).write_bytes(pdf_bytes)
 
@@ -68,6 +74,7 @@ def _seed_pdf_doc(
     st, _ = compute_document_status(extracted["expiry_date"])
 
     doc = VehicleDocument(
+        id=doc_id,
         user_id=user.id,
         vehicle_id=vehicle.id,
         doc_type=extracted["doc_type"],
@@ -381,6 +388,7 @@ def seed_database(db: Session) -> None:
     priya = db.query(User).filter(User.email == "priya.sharma@demo.autoassist.ai").first()
     if not priya:
         priya = User(
+            id=_stable_id("user:priya.sharma@demo.autoassist.ai"),
             email="priya.sharma@demo.autoassist.ai",
             full_name="Priya Sharma",
             password_hash=demo_pw,
@@ -396,6 +404,7 @@ def seed_database(db: Session) -> None:
         db.flush()
 
         creta = Vehicle(
+            id=_stable_id("vehicle:KA 01 MJ 4821"),
             user_id=priya.id,
             nickname="Family Creta SX(O)",
             make="Hyundai",
@@ -413,6 +422,7 @@ def seed_database(db: Session) -> None:
             color_hex="#0284C7",
         )
         nexon_ev = Vehicle(
+            id=_stable_id("vehicle:KA 03 NE 7740"),
             user_id=priya.id,
             nickname="City Nexon.ev LR",
             make="Tata",
@@ -430,6 +440,7 @@ def seed_database(db: Session) -> None:
             color_hex="#10B981",
         )
         city = Vehicle(
+            id=_stable_id("vehicle:KA 05 HC 2190"),
             user_id=priya.id,
             nickname="Parents Honda City",
             make="Honda",
@@ -580,6 +591,7 @@ def seed_database(db: Session) -> None:
 
         # Starter AI Conversation
         conv = Conversation(
+            id=_stable_id("conv:priya:initial"),
             user_id=priya.id,
             vehicle_id=creta.id,
             title="Household Compliance & Creta Renewal Check",
@@ -659,6 +671,7 @@ def seed_database(db: Session) -> None:
     aarav = db.query(User).filter(User.email == "aarav.mehta@demo.autoassist.ai").first()
     if not aarav:
         aarav = User(
+            id=_stable_id("user:aarav.mehta@demo.autoassist.ai"),
             email="aarav.mehta@demo.autoassist.ai",
             full_name="Aarav Mehta",
             password_hash=demo_pw,
@@ -674,6 +687,7 @@ def seed_database(db: Session) -> None:
         db.flush()
 
         baleno = Vehicle(
+            id=_stable_id("vehicle:MH 12 TR 6512"),
             user_id=aarav.id,
             nickname="My First Baleno",
             make="Maruti Suzuki",
@@ -730,6 +744,7 @@ def seed_database(db: Session) -> None:
     rohan = db.query(User).filter(User.email == "rohan.kulkarni@demo.autoassist.ai").first()
     if not rohan:
         rohan = User(
+            id=_stable_id("user:rohan.kulkarni@demo.autoassist.ai"),
             email="rohan.kulkarni@demo.autoassist.ai",
             full_name="Rohan Kulkarni",
             password_hash=demo_pw,
@@ -745,6 +760,7 @@ def seed_database(db: Session) -> None:
         db.flush()
 
         virtus = Vehicle(
+            id=_stable_id("vehicle:MH 01 DE 9044"),
             user_id=rohan.id,
             nickname="Virtus GT Plus",
             make="Volkswagen",

@@ -76,9 +76,12 @@ def get_current_user(
         )
     payload = decode_access_token(credentials.credentials)
     user_id = payload.get("sub")
+    user_email = payload.get("email")
     if not user_id:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token payload.")
     user = db.query(User).filter(User.id == user_id).first()
+    if not user and user_email:
+        user = db.query(User).filter(User.email == str(user_email).lower()).first()
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User account not found.")
     return user
