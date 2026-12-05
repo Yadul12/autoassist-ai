@@ -144,19 +144,7 @@ def get_conversation(
         .first()
     )
     if not conv:
-        settings = get_settings()
-        if settings.is_vercel and settings.effective_database_url.startswith("sqlite"):
-            conv = Conversation(
-                id=conversation_id,
-                user_id=current_user.id,
-                vehicle_id=payload.vehicle_id,
-                title=payload.content.strip()[:72] or "New Vehicle Consultation",
-                mode=settings.ai_provider_mode,
-            )
-            db.add(conv)
-            db.flush()
-        else:
-            raise HTTPException(status_code=404, detail="Conversation not found.")
+        raise HTTPException(status_code=404, detail="Conversation not found.")
     return ConversationDetailResponse(
         id=conv.id,
         vehicle_id=conv.vehicle_id,
@@ -179,19 +167,7 @@ def delete_conversation(
         .first()
     )
     if not conv:
-        settings = get_settings()
-        if settings.is_vercel and settings.effective_database_url.startswith("sqlite"):
-            conv = Conversation(
-                id=conversation_id,
-                user_id=current_user.id,
-                vehicle_id=payload.vehicle_id,
-                title=payload.content.strip()[:72] or "New Vehicle Consultation",
-                mode=settings.ai_provider_mode,
-            )
-            db.add(conv)
-            db.flush()
-        else:
-            raise HTTPException(status_code=404, detail="Conversation not found.")
+        raise HTTPException(status_code=404, detail="Conversation not found.")
     db.delete(conv)
     db.commit()
 
